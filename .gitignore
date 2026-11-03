@@ -1,0 +1,5 @@
+.DS_Store
+/rex-kit-hooks
+/rex-kit-hook
+*.test
+/coverage.out

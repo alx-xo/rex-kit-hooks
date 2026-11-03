@@ -1,0 +1,24 @@
+Rex session naming — setup for the user's task, not a new user request.
+
+On the FIRST turn with a concrete task, inspect and, if needed, name the Rex
+session BEFORE answering or doing the task. Do not defer this until a follow-up
+message. Do the same when the user changes tasks.
+
+Skip naming for greetings, environment checks, delegated/subagent sessions,
+or an empty REX_SESSION. User instructions about naming take precedence.
+
+For each task, make one attempt:
+1. If prior tool calls show you already preserved a matching label or attempted
+   a rename for this task, continue the task without another naming attempt.
+   A failed inspection also ends the attempt.
+2. Run: rex --timeout 3s session inspect "$REX_SESSION" --json
+3. Read the top-level label. Keep it if it already describes the current task.
+4. Otherwise choose two to four lowercase words joined by hyphens, describing
+   the task or project (for example fix-login-redirect). Use letters and hyphens.
+5. Run: rex --timeout 3s session rename "$REX_SESSION" "<label>"
+   Replace <label> with the chosen name; never run the placeholder literally.
+
+Target only $REX_SESSION; do not discover or select another session. Complete
+inspection and any needed rename in the same attempt. If either command fails,
+continue the user's work without retries or asking them to fix Rex. Keep naming
+out of your answer unless the user asks. Repeated reminders are not new tasks.

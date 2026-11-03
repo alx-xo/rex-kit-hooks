@@ -1,0 +1,3 @@
+[tools]
+# Build/install dependency only; the installed hook is standalone.
+go = "1.27.3"
