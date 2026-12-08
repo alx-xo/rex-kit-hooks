@@ -88,7 +88,7 @@ func TestInstallerPreservesUnrelatedConfig(t *testing.T) {
 	if subscription["failurePolicy"] != "fail-open" {
 		t.Fatal(entry)
 	}
-	if !reflect.DeepEqual(subscription["events"], []any{"turn.start"}) {
+	if !reflect.DeepEqual(subscription["events"], []any{"model.request.before"}) {
 		t.Fatalf("unexpected hook events: %v", subscription["events"])
 	}
 	executable, e := os.Executable()

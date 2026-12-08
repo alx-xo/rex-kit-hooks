@@ -32,6 +32,16 @@ func TestKitLiveFirstTurnSmoke(t *testing.T) {
 		t.Fatalf("build: %v\n%s", err, output)
 	}
 
+	for _, target := range []string{"legacy-session", "block-only"} {
+		t.Run(target, func(t *testing.T) {
+			liveNamingSmoke(t, kit, rex, binary, target)
+		})
+	}
+}
+
+func liveNamingSmoke(t *testing.T, kit, rex, binary, target string) {
+	t.Helper()
+
 	root := t.TempDir()
 	config := filepath.Join(root, ".agents", "hooks.json")
 	data, err := json.Marshal(map[string]any{"protocolVersion": "draft", "hooks": []any{installerRegistration(binary)}})
@@ -47,7 +57,10 @@ func TestKitLiveFirstTurnSmoke(t *testing.T) {
 		t.Fatalf("create disposable Rex session: %v", err)
 	}
 	var created struct {
-		ID string `json:"session_id"`
+		ID      string `json:"session_id"`
+		Windows []struct {
+			Blocks []string `json:"block_ids"`
+		} `json:"initial_windows"`
 	}
 	if err := json.Unmarshal(output, &created); err != nil || created.ID == "" {
 		t.Fatalf("invalid Rex session response: %s", output)
@@ -62,8 +75,17 @@ func TestKitLiveFirstTurnSmoke(t *testing.T) {
 	cmd := exec.CommandContext(ctx, kit, "prompt", "--root", root, "--request-budget-seconds", "90", "Explain unit tests in two sentences.")
 	cmd.Dir = root
 	// Override only Rex targeting; retain the user's configured provider/auth.
-	cmd.Env = append(withoutRexTarget(os.Environ()), "REX_SESSION="+created.ID)
-	if output, err := cmd.CombinedOutput(); err != nil {
+	cmd.Env = withoutRexTarget(os.Environ())
+	if target == "block-only" {
+		if len(created.Windows) == 0 || len(created.Windows[0].Blocks) == 0 {
+			t.Fatal("Rex new did not return an initial block")
+		}
+		cmd.Env = append(cmd.Env, "REX_BLOCK="+created.Windows[0].Blocks[0])
+	} else {
+		cmd.Env = append(cmd.Env, "REX_SESSION="+created.ID)
+	}
+	promptOutput, err := cmd.CombinedOutput()
+	if output := promptOutput; err != nil {
 		if len(output) > 2000 {
 			output = output[len(output)-2000:]
 		}
@@ -85,7 +107,26 @@ func TestKitLiveFirstTurnSmoke(t *testing.T) {
 	if !regexp.MustCompile(`^[a-z]+(?:-[a-z]+){1,3}$`).MatchString(inspected.Label) {
 		t.Fatalf("unexpected naming format: %q", inspected.Label)
 	}
-	t.Logf("configured-environment smoke check observed first-turn label %q; relevance not evaluated", inspected.Label)
+	var completed string
+	for _, id := range regexp.MustCompile(`\bs-[A-Za-z0-9_-]+`).FindAllString(string(promptOutput), -1) {
+		if namingComplete(id) {
+			completed = id
+			break
+		}
+	}
+	if completed == "" {
+		t.Fatalf("renamed to %q but no completed Kit session found in output: %.2000s", inspected.Label, promptOutput)
+	}
+	// This marker belongs only to the disposable Kit conversation above.
+	t.Cleanup(func() {
+		path, err := namingPath(completed)
+		if err == nil {
+			if err := os.Remove(path); err != nil {
+				t.Error(err)
+			}
+		}
+	})
+	t.Logf("observed first-turn label %q and completion marker for %s; relevance not evaluated", inspected.Label, completed)
 }
 
 func withoutRexTarget(env []string) []string {

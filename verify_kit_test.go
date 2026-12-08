@@ -86,20 +86,20 @@ func TestKitIntegration(t *testing.T) {
 				}
 				mu.Lock()
 				captured = append(captured, request)
-				first := len(captured)%2 == 1
-				initial := len(captured) == 1
+				step := (len(captured) - 1) % 3
+				complete := len(captured) == 2 && tc.completeNaming
 				mu.Unlock()
 
 				delta := map[string]any{"role": "assistant", "content": "Verified."}
 				finish := "stop"
-				if first {
-					// Force a second model request in each user turn to verify
-					// that turn.start instructions are request-local.
-					script := "return {checked: true}"
-					if initial && tc.completeNaming {
+				if step < 2 {
+					// Inspect-like shell round-trip before completion reproduces the
+					// real naming flow: pending instructions must survive it.
+					script := `return shell({command: "printf '{\"label\":\"fix-login-redirect\"}\\n'"})`
+					if complete {
 						command := findCompletionCommand(request)
 						if command == "" {
-							t.Error("missing explicit completion command in real Kit turn.start injection")
+							t.Error("missing explicit completion command in second real Kit model.request.before injection")
 						}
 						shellArgs, _ := json.Marshal(map[string]any{"command": command})
 						script = "return shell(" + string(shellArgs) + ")"
@@ -207,19 +207,19 @@ func TestKitIntegration(t *testing.T) {
 			mu.Lock()
 			requests := append([]any(nil), captured...)
 			mu.Unlock()
-			if len(requests) != 4 {
-				t.Fatalf("expected two turns with a tool round-trip each (4 model requests), got %d", len(requests))
+			if len(requests) != 6 {
+				t.Fatalf("expected two turns with two tool round-trips each (6 model requests), got %d", len(requests))
 			}
 			for i, request := range requests {
 				want := 0
-				if (i == 0 && tc.completeNaming) || (i%2 == 0 && name == "greeting") {
+				if (i < 2 && tc.completeNaming) || name == "greeting" {
 					want = 1
 				}
 				if got := countKitInstructions(request); got != want {
 					t.Errorf("request %d: instruction count = %d, want %d", i+1, got, want)
 				}
 			}
-			resumed, err := json.Marshal(requests[2])
+			resumed, err := json.Marshal(requests[3])
 			if err != nil {
 				t.Fatal(err)
 			}

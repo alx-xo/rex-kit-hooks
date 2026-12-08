@@ -120,10 +120,8 @@ return {fresh: child.output, forked: branch.output}`
 		}
 	}
 	for i, request := range captured[parent] {
-		want := 0
-		if i == 0 {
-			want = 1
-		}
+		// Parent naming remains pending throughout delegation.
+		want := 1
 		if got := countKitInstructions(request); got != want {
 			t.Errorf("parent request %d: instruction count = %d, want %d", i+1, got, want)
 		}

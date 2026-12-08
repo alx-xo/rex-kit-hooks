@@ -11,7 +11,7 @@ import (
 
 func namingEffects(t *testing.T, session any) int {
 	t.Helper()
-	request, err := json.Marshal(map[string]any{"id": 1, "method": "hooks/intercept", "params": map[string]any{"protocolVersion": "draft", "event": map[string]any{"type": "turn.start", "session": session}}})
+	request, err := json.Marshal(map[string]any{"id": 1, "method": "hooks/intercept", "params": map[string]any{"protocolVersion": "draft", "event": map[string]any{"type": "model.request.before", "session": session}}})
 	if err != nil {
 		t.Fatal(err)
 	}

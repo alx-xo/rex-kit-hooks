@@ -13,11 +13,11 @@ func TestHook(t *testing.T) {
 		name, event, session, env string
 		want                      int
 	}{
-		{"turn", "turn.start", `{"id":"s-test"}`, "UNTRUSTED", 1},
+		{"request", "model.request.before", `{"id":"s-test"}`, "UNTRUSTED", 1},
 		{"startup", "session.start", `{"id":"s-test"}`, "x", 0},
-		{"request", "model.request.before", `{"id":"s-test"}`, "x", 0},
-		{"outside", "turn.start", `{"id":"s-test"}`, "", 0},
-		{"blank", "turn.start", `{"id":"s-test"}`, "  ", 0},
+		{"turn", "turn.start", `{"id":"s-test"}`, "x", 0},
+		{"outside", "model.request.before", `{"id":"s-test"}`, "", 0},
+		{"blank", "model.request.before", `{"id":"s-test"}`, "  ", 0},
 		{"delegated", "turn.start", `{"id":"s-child","agent":{"id":"child"}}`, "x", 0},
 		{"delegated-request", "model.request.before", `{"id":"s-child","agent":{"id":"child"}}`, "x", 0},
 		{"other", "tool.before", `{"id":"s-test"}`, "x", 0},
@@ -86,7 +86,7 @@ func TestProtocolErrors(t *testing.T) {
 		{name: "missing params", request: `{"id":1,"method":"hooks/intercept","params":{}}`},
 		{name: "null params", request: `{"id":1,"method":"hooks/intercept","params":null}`},
 		{name: "invalid event", request: `{"id":1,"method":"hooks/intercept","params":{"event":[]}}`},
-		{name: "null session", request: `{"id":1,"method":"hooks/intercept","params":{"protocolVersion":"draft","event":{"type":"turn.start","session":null}}}`},
+		{name: "null session", request: `{"id":1,"method":"hooks/intercept","params":{"protocolVersion":"draft","event":{"type":"model.request.before","session":null}}}`},
 		{name: "notification", request: `{"method":"hooks/observe"}`, notification: true},
 		{name: "unknown method", request: `{"id":1,"method":"unknown"}`, errorCode: -32601},
 	} {

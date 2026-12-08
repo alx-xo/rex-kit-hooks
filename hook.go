@@ -46,7 +46,7 @@ func response(line []byte, rexTarget string) map[string]any {
 	}
 	sessionID, _ := session["id"].(string)
 	if err == nil && validSessionID(sessionID) && !namingComplete(sessionID) && params.ProtocolVersion == "draft" &&
-		params.Event.Type == "turn.start" &&
+		params.Event.Type == "model.request.before" &&
 		strings.TrimSpace(rexTarget) != "" && !hasAgent(session["agent"]) {
 		executable, executableErr := os.Executable()
 		if executableErr != nil {
