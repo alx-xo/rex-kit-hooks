@@ -17,7 +17,7 @@ var installerRename = os.Rename
 var installerRemove = os.Remove
 
 func installerRegistration(binary string) map[string]any {
-	return map[string]any{"id": installerHookID, "transport": map[string]any{"type": "stdio", "command": binary, "args": []string{"serve"}, "lifecycle": "persistent"}, "subscriptions": []any{map[string]any{"events": []string{"session.start", "model.request.before"}, "mode": "intercept", "timeoutMs": 1000, "failurePolicy": "fail-open", "content": map[string]any{"default": "omit"}}}}
+	return map[string]any{"id": installerHookID, "transport": map[string]any{"type": "stdio", "command": binary, "args": []string{"serve"}, "lifecycle": "persistent"}, "subscriptions": []any{map[string]any{"events": []string{"model.request.before"}, "mode": "intercept", "timeoutMs": 1000, "failurePolicy": "fail-open", "content": map[string]any{"default": "omit"}}}}
 }
 
 func installerAtomicWrite(path string, content []byte, mode os.FileMode) error {

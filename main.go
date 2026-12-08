@@ -20,6 +20,15 @@ func run(args []string) error {
 	if len(args) == 0 {
 		return fmt.Errorf("usage: rex-kit-hook version | serve | install | uninstall [--home PATH]")
 	}
+	if args[0] == "complete" {
+		if len(args) != 2 || !validSessionID(args[1]) {
+			return fmt.Errorf("usage: rex-kit-hook complete SESSION_ID (nonempty letters, digits, hyphens or underscores)")
+		}
+		if err := completeNaming(args[1]); err != nil {
+			fmt.Fprintln(os.Stderr, "rex-kit-hook: unable to save naming completion:", err)
+		}
+		return nil
+	}
 	if args[0] == "version" {
 		if len(args) != 1 {
 			return fmt.Errorf("version takes no arguments")
@@ -31,7 +40,12 @@ func run(args []string) error {
 		if len(args) != 1 {
 			return fmt.Errorf("serve takes no arguments")
 		}
-		return serve(os.Stdin, os.Stdout, os.Getenv("REX_SESSION"))
+		target := os.Getenv("REX_BLOCK")
+		if target == "" {
+			// Older Rex releases expose REX_SESSION instead of REX_BLOCK.
+			target = os.Getenv("REX_SESSION")
+		}
+		return serve(os.Stdin, os.Stdout, target)
 	}
 	if args[0] != "install" && args[0] != "uninstall" {
 		return fmt.Errorf("unknown command %q", args[0])

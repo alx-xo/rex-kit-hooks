@@ -5,13 +5,14 @@ import (
 	_ "embed"
 	"encoding/json"
 	"io"
+	"os"
 	"strings"
 )
 
 //go:embed instructions.txt
 var instructions string
 
-func response(line []byte, rexSession string) map[string]any {
+func response(line []byte, rexTarget string) map[string]any {
 	var request map[string]json.RawMessage
 	if json.Unmarshal(line, &request) != nil {
 		return nil
@@ -43,13 +44,21 @@ func response(line []byte, rexSession string) map[string]any {
 			return reply
 		}
 	}
-	if err == nil && params.ProtocolVersion == "draft" &&
-		(params.Event.Type == "session.start" || params.Event.Type == "model.request.before") &&
-		strings.TrimSpace(rexSession) != "" && !hasAgent(session["agent"]) {
+	sessionID, _ := session["id"].(string)
+	if err == nil && validSessionID(sessionID) && !namingComplete(sessionID) && params.ProtocolVersion == "draft" &&
+		params.Event.Type == "model.request.before" &&
+		strings.TrimSpace(rexTarget) != "" && !hasAgent(session["agent"]) {
+		executable, executableErr := os.Executable()
+		if executableErr != nil {
+			reply["result"] = map[string]any{"protocolVersion": "draft", "effects": effects}
+			return reply
+		}
 		effects = append(effects, map[string]any{
 			"type": "inject", "target": "context", "operation": "append", "deliverAt": "now",
 			"value": []any{map[string]any{"id": "rex-session-naming", "role": "developer", "parts": []any{map[string]any{
 				"id": "rex-session-naming/text", "kind": "text", "mediaType": "text/plain", "selection": "body", "text": instructions,
+			}, map[string]any{
+				"id": "rex-session-naming/completion", "kind": "text", "mediaType": "text/plain", "selection": "body", "text": completionInstructions(executable, sessionID),
 			}}}},
 		})
 	}
@@ -74,13 +83,13 @@ func hasAgent(value any) bool {
 		return true
 	}
 }
-func serve(input io.Reader, output io.Writer, rexSession string) error {
+func serve(input io.Reader, output io.Writer, rexTarget string) error {
 	reader := bufio.NewReader(input)
 	encoder := json.NewEncoder(output)
 	for {
 		line, err := reader.ReadBytes('\n')
 		if len(line) > 0 {
-			if reply := response(line, rexSession); reply != nil {
+			if reply := response(line, rexTarget); reply != nil {
 				if writeErr := encoder.Encode(reply); writeErr != nil {
 					return writeErr
 				}

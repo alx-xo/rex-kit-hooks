@@ -84,8 +84,12 @@ func TestInstallerPreservesUnrelatedConfig(t *testing.T) {
 	if transport["command"] != binary || !reflect.DeepEqual(transport["args"], []any{"serve"}) {
 		t.Fatal(transport)
 	}
-	if entry["subscriptions"].([]any)[0].(map[string]any)["failurePolicy"] != "fail-open" {
+	subscription := entry["subscriptions"].([]any)[0].(map[string]any)
+	if subscription["failurePolicy"] != "fail-open" {
 		t.Fatal(entry)
+	}
+	if !reflect.DeepEqual(subscription["events"], []any{"model.request.before"}) {
+		t.Fatalf("unexpected hook events: %v", subscription["events"])
 	}
 	executable, e := os.Executable()
 	if e != nil {

@@ -119,9 +119,11 @@ return {fresh: child.output, forked: branch.output}`
 			t.Fatalf("%s: requests=%d, want %d; Kit: %.4000s", kind, len(captured[kind]), want, output)
 		}
 	}
-	for _, request := range captured[parent] {
-		if countKitInstructions(request) == 0 {
-			t.Error("parent request missing instructions")
+	for i, request := range captured[parent] {
+		// Parent naming remains pending throughout delegation.
+		want := 1
+		if got := countKitInstructions(request); got != want {
+			t.Errorf("parent request %d: instruction count = %d, want %d", i+1, got, want)
 		}
 	}
 	if countKitInstructions(captured[fresh][0]) != 0 {
@@ -129,7 +131,7 @@ return {fresh: child.output, forked: branch.output}`
 	}
 	// Fork really copies the parent prompt, unlike a fresh child. The AHP
 	// docs say deliverAt=now injection is request-local, not saved transcript;
-	// thus Kit 0.2.21 copies the prompt but not these transient instructions.
+	// thus the fork copies the prompt but not these transient instructions.
 	for _, kind := range []string{fresh, forked} {
 		data, err := json.Marshal(captured[kind][0])
 		if err != nil {
