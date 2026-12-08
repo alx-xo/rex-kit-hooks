@@ -8,17 +8,19 @@ import (
 )
 
 func TestHook(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
 	for _, tc := range []struct {
 		name, event, session, env string
 		want                      int
 	}{
-		{"startup", "session.start", `{}`, "UNTRUSTED", 1},
-		{"request", "model.request.before", `{}`, "x", 1},
-		{"outside", "session.start", `{}`, "", 0},
-		{"blank", "model.request.before", `{}`, "  ", 0},
-		{"delegated", "session.start", `{"agent":{"id":"child"}}`, "x", 0},
-		{"delegated-request", "model.request.before", `{"agent":{"id":"child"}}`, "x", 0},
-		{"other", "tool.before", `{}`, "x", 0},
+		{"turn", "turn.start", `{"id":"s-test"}`, "UNTRUSTED", 1},
+		{"startup", "session.start", `{"id":"s-test"}`, "x", 0},
+		{"request", "model.request.before", `{"id":"s-test"}`, "x", 0},
+		{"outside", "turn.start", `{"id":"s-test"}`, "", 0},
+		{"blank", "turn.start", `{"id":"s-test"}`, "  ", 0},
+		{"delegated", "turn.start", `{"id":"s-child","agent":{"id":"child"}}`, "x", 0},
+		{"delegated-request", "model.request.before", `{"id":"s-child","agent":{"id":"child"}}`, "x", 0},
+		{"other", "tool.before", `{"id":"s-test"}`, "x", 0},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			request := `{"jsonrpc":"2.0","id":"test-1","method":"hooks/intercept","params":{"protocolVersion":"draft","event":{"type":"` + tc.event + `","session":` + tc.session + `}}}`
@@ -57,8 +59,8 @@ func TestHook(t *testing.T) {
 					if e.Type != "inject" || e.Target != "context" || e.Operation != "append" || e.DeliverAt != "now" {
 						t.Fatal("incorrect effect")
 					}
-					if len(e.Value) != 1 || len(e.Value[0].Parts) != 1 {
-						t.Fatal("expected one instruction message with one text part")
+					if len(e.Value) != 1 || len(e.Value[0].Parts) != 2 {
+						t.Fatal("expected one instruction message with two text parts")
 					}
 					if e.Value[0].Role != "developer" {
 						t.Fatal("naming setup must use developer context, not impersonate a user request")
@@ -84,7 +86,7 @@ func TestProtocolErrors(t *testing.T) {
 		{name: "missing params", request: `{"id":1,"method":"hooks/intercept","params":{}}`},
 		{name: "null params", request: `{"id":1,"method":"hooks/intercept","params":null}`},
 		{name: "invalid event", request: `{"id":1,"method":"hooks/intercept","params":{"event":[]}}`},
-		{name: "null session", request: `{"id":1,"method":"hooks/intercept","params":{"protocolVersion":"draft","event":{"type":"session.start","session":null}}}`},
+		{name: "null session", request: `{"id":1,"method":"hooks/intercept","params":{"protocolVersion":"draft","event":{"type":"turn.start","session":null}}}`},
 		{name: "notification", request: `{"method":"hooks/observe"}`, notification: true},
 		{name: "unknown method", request: `{"id":1,"method":"unknown"}`, errorCode: -32601},
 	} {

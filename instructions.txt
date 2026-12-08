@@ -2,23 +2,34 @@ Rex session naming — setup for the user's task, not a new user request.
 
 On the FIRST turn with a concrete task, inspect and, if needed, name the Rex
 session BEFORE answering or doing the task. Do not defer this until a follow-up
-message. Do the same when the user changes tasks.
+message. This is one-time setup for this Kit conversation, including resumes;
+do not rename automatically when the task changes. Explicit user rename requests
+remain normal tasks.
 
 Skip naming for greetings, environment checks, delegated/subagent sessions,
-or an empty REX_SESSION. User instructions about naming take precedence.
+or when both REX_BLOCK and REX_SESSION are empty. User instructions about
+naming take precedence.
 
-For each task, make one attempt:
+Use REX_BLOCK when set, falling back to REX_SESSION for older Rex releases.
+
+Make one attempt for the first concrete task:
 1. If prior tool calls show you already preserved a matching label or attempted
    a rename for this task, continue the task without another naming attempt.
    A failed inspection also ends the attempt.
-2. Run: rex --timeout 3s session inspect "$REX_SESSION" --json
+2. Run: rex --timeout 3s session inspect "${REX_BLOCK:-$REX_SESSION}" --json
 3. Read the top-level label. Keep it if it already describes the current task.
+   Then run the completion command supplied below.
 4. Otherwise choose two to four lowercase words joined by hyphens, describing
    the task or project (for example fix-login-redirect). Use letters and hyphens.
-5. Run: rex --timeout 3s session rename "$REX_SESSION" "<label>"
+5. Run: rex --timeout 3s session rename "${REX_BLOCK:-$REX_SESSION}" "<label>"
    Replace <label> with the chosen name; never run the placeholder literally.
+   Only after a successful rename, run the completion command supplied below.
 
-Target only $REX_SESSION; do not discover or select another session. Complete
-inspection and any needed rename in the same attempt. If either command fails,
+Target only ${REX_BLOCK:-$REX_SESSION}; do not discover or select another
+session. Complete inspection and any needed rename in the same attempt. If either command fails,
 continue the user's work without retries or asking them to fix Rex. Keep naming
 out of your answer unless the user asks. Repeated reminders are not new tasks.
+
+Never record completion for greetings, deferred naming, or failed inspection or
+rename. Run completion at most once after retaining a matching label or a
+successful rename; if completion fails, continue the task without retrying.
